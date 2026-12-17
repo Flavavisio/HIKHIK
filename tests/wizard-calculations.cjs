@@ -109,3 +109,24 @@ assert.equal(Wizard.buildFinalItems().find(p=>p.ref==='DS-KAD7061EY').qty,19,'fi
 assert(!html.includes('1 por piso'));
 assert(!html.includes('1 distribuidor por piso'));
 console.log('PASS: patamar boundaries 1/4/5/71/72/73, both monitor types, floors independent, reset and final edits');
+
+reset(true,7);
+Object.assign(Wizard.state,{step:6,finish:'aluminum',selectedPlaca:Products.getByRef('DS-KD7003EY-IME2/Aluminum')});
+const chosenRefs=()=>Wizard.state.selectedModulos.map(p=>p.ref);
+Guide.set('mode','buttons');
+assert.deepEqual([...chosenRefs()],['DS-KD-K12']);
+Guide.plateButtons(1);
+assert.deepEqual([...chosenRefs()],['DS-KD-KK']);
+Guide.set('access','both');
+assert.deepEqual([...chosenRefs()],['DS-KD-KK','DS-KD-KP','DS-KD-M']);
+Guide.set('reader','DS-KD-E');
+assert.deepEqual([...chosenRefs()],['DS-KD-KK','DS-KD-KP','DS-KD-E']);
+Guide.set('mode','directory');
+Guide.set('digital','DS-KD-TDE');
+assert.deepEqual([...chosenRefs()],['DS-KD-TDE']);
+Guide.set('mode','buttons');
+assert.deepEqual([...chosenRefs()],['DS-KD-KK','DS-KD-KP','DS-KD-E']);
+const relay=Products.getByRef('DS-KA-RL1E2');
+Wizard.changeAcessorioQty(relay.ref,relay.id,1);
+assert.equal(Wizard.buildFinalItems().filter(i=>i.ref===relay.ref).length,1);
+console.log('PASS: 7 apartments, physical buttons, PIN, MF/EM, directory, relay');
