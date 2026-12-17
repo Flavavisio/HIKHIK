@@ -294,6 +294,34 @@ table.dataTable{color:var(--text-primary)!important}
 #wizard-overlay,#wizardStepContent,#installation-simulator{overflow-anchor:none;scroll-behavior:auto!important}</style>
 <style>.visiotech-product-link{color:inherit;text-decoration:underline;text-underline-offset:3px}.visiotech-product-link:hover{color:var(--accent,#6366f1)}.visiotech-product-link:focus-visible{outline:2px solid var(--accent,#6366f1);outline-offset:3px}</style>
 <style>.guided-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}.wizard-choice-card{color:var(--text-primary);font:inherit}.rules-panel p{line-height:1.6}</style>
+<style>
+#wizardStepContent[data-stage="6"],#wizardStepContent[data-stage="7"],#wizardStepContent[data-stage="9"],#wizardStepContent[data-stage="10"]{max-width:1100px}
+.wizard-step-label{white-space:normal;min-width:0;overflow-wrap:anywhere}
+@media(max-width:1100px){.wizard-step-label:not(.active){display:none}.wizard-step-label.active{font-size:.88rem;text-align:left}}
+.door-layout,.door-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);gap:24px;align-items:start}
+.door-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;margin:12px 0 20px}
+.door-panel,.door-option{background:var(--bg-surface);border:1px solid var(--border);border-radius:16px;padding:18px;color:var(--text-primary);overflow-wrap:anywhere}
+.door-panel{margin-bottom:20px}
+.door-layout h3{font-size:1rem}
+.door-layout small,.door-layout p{display:block;color:var(--text-secondary);font-size:.83rem;margin-top:6px;line-height:1.5}
+.door-option,.door-row,.door-line,.door-photo{display:flex;align-items:center;gap:12px}
+.door-option,.door-row button{cursor:pointer;font:inherit;text-align:left;font-size:.92rem}
+.door-option:hover,.door-row button:hover{border-color:var(--accent)}
+.door-layout button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--bg-surface))}
+.door-photo{width:64px;flex-shrink:0;gap:1px}
+.door-photo img,.door-line img{object-fit:contain;width:60px;height:62px}
+.door-photo img:not(:only-child){width:31px}
+.door-row{justify-content:space-between;flex-wrap:wrap;font-size:.92rem}
+.door-row button{padding:10px 15px;border:1px solid var(--border);border-radius:9px;margin-left:4px;background:var(--bg-base);color:inherit}
+.door-line{padding:14px 0;border-bottom:1px solid var(--border);font-size:.84rem}
+.door-line div{flex:1;min-width:0}
+.door-line strong{white-space:nowrap}
+.door-line+h3,.door-line+.door-row{margin-top:18px}
+.door-panel .door-row>strong:last-child{color:var(--accent);font-size:1.15rem}
+@media(min-width:950px){.door-layout aside{position:sticky;top:80px}}
+@media(max-width:949px){.door-layout{grid-template-columns:1fr;gap:8px}}
+@media(max-width:600px){.door-grid{gap:7px}.door-option{flex-direction:column;justify-content:center;text-align:center;padding:11px 6px;gap:4px}.door-panel{padding:12px}.door-row{gap:6px}.door-line{gap:6px}.door-line img{width:42px}.module-qty-card>div>div:has(.auto-quantity){flex-wrap:wrap;gap:8px}.wizard-step-desc{margin-bottom:18px}}
+</style>
 </head>
 <body>
 <div id="toast-container"></div>
@@ -1796,7 +1824,7 @@ footer{margin-top:30px;border-top:1px solid #eee;padding-top:10px;text-align:cen
 /* === WIZARD === */
 const Wizard={
   state:{step:1,totalSteps:10,fractions:1,monitorsPerFraction:null,totalMonitors:1,hasWifi:null,selectedPlaca:null,selectedModulos:[],autoItems:[],selectedMonitor:null,selectedAcessorios:[],clientName:'',clientEmail:'',items:[]},
-  stepNames:['Edifício','Acabamento','Frações','Monitores Extra','Total Monitores','Monitores','Placa Exterior','Botões e abrir porta','Alimentação e patamar','Layout e acessórios','Resumo Final'],
+  stepNames:['Edifício','Acabamento','Frações','Monitores Extra','Total Monitores','Monitores','Placa Exterior','Chamada e acesso','Alimentação e patamar','Layout e acessórios','Resumo Final'],
 
   open(budget=null){
     Installation.selected=null;
@@ -2003,7 +2031,7 @@ ${navBtns()}`;break;
         const modulos=Products.getAll().filter(p=>p.category==='modulo');
         html=`<h2 class="wizard-step-title">Módulos Adicionais</h2>
 <p class="wizard-step-desc">Adicione módulos de extensão à placa exterior. Defina a quantidade de cada módulo pretendido.</p>
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px">
 ${modulos.map(p=>{
   const ex=s.selectedModulos.find(m=>m.ref===p.ref);
   const qty=ex?.qty||0;
@@ -2032,11 +2060,11 @@ ${navBtns()}`;break;}
 
 
       case 7:
-        html=`<h2 class="wizard-step-title">Acessórios Automáticos</h2>
+        html=`<h2 class="wizard-step-title">Alimentação e distribuidores de patamar</h2>
 <p class="wizard-step-desc">${this.finalMonitorCount()} monitores ${s.hasWifi?'Wi-Fi':'sem Wi-Fi'} · ${s.floors} piso(s). ${s.hasWifi?'Uma fonte e um distribuidor por cada grupo de até 22 monitores.':'Uma fonte e um distribuidor por cada grupo de até 66 monitores.'}</p>
 <div class="alert alert-info" style="margin-bottom:20px"><div><strong>Distribuidores de patamar: 1 por cada 4 monitores</strong><p>${this.finalMonitorCount()} ÷ 4, arredondado para cima = <strong>${this.suggestedPatamarQty()} unidade(s) DS-KAD7061EY</strong>. Pode ajustar a quantidade abaixo conforme a distribuição dos monitores e as caixas disponíveis.</p><p>${Guide.infrastructureText()}</p></div></div>
 ${s.autoItems.length===0?'<div class="alert alert-info"><i class="fas fa-info-circle"></i><div>Sem acessórios automáticos para esta configuração.</div></div>':''}
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px">
 ${s.autoItems.map(item=>`<div class="module-qty-card" style="flex-direction:column;align-items:flex-start;gap:0;padding:0;overflow:hidden">
   <div style="width:100%;background:var(--bg-elevated);display:flex;align-items:center;justify-content:center;height:140px;position:relative">
     <img src="${item.image}" alt="${item.ref}" style="width:120px;height:120px;object-fit:contain;padding:8px"
@@ -2084,16 +2112,17 @@ ${navBtns()}`;break;
 </div>${navBtns()}`;break;}
 
       case 9:{
-        const acessorios=Products.getAll().filter(p=>p.category==='acessorio'&&Guide.allowed(p));
+        const acessorios=Products.getAll().filter(p=>['acessorio','rele'].includes(p.category)&&Guide.allowed(p));
         const catGroups={
           'Superfície — Alumínio':acessorios.filter(p=>p.ref.includes('ACW')&&!p.ref.includes('/S')),
           'Superfície — Inox':acessorios.filter(p=>p.ref.includes('ACW')&&p.ref.includes('/S')),
           'Encastrado — Plástico':acessorios.filter(p=>p.ref.includes('ACF')&&!p.ref.includes('/S')),
           'Encastrado — Inox':acessorios.filter(p=>p.ref.includes('ACF')&&p.ref.includes('/S')),
           'Com Viseira':acessorios.filter(p=>p.ref.includes('KABD')),
-          'Outros':acessorios.filter(p=>!p.ref.includes('ACW')&&!p.ref.includes('ACF')&&!p.ref.includes('KABD'))
+          'Relé adicional':acessorios.filter(p=>p.category==='rele'),
+          'Outros':acessorios.filter(p=>p.category!=='rele'&&!p.ref.includes('ACW')&&!p.ref.includes('ACF')&&!p.ref.includes('KABD'))
         };
-        html=`<h2 class="wizard-step-title">Acessórios de Instalação</h2>
+        html=`<h2 class="wizard-step-title">Montagem da placa e acessórios</h2>
 <p class="wizard-step-desc">Monte primeiro o layout da placa exterior. Adicione ou dimensione as bases e distribua os módulos. Os restantes acessórios estão abaixo.</p>
 <div id="installation-simulator"></div>
 ${Object.entries(catGroups).filter(([,items])=>items.length>0).map(([grpLabel,items])=>`
@@ -2101,7 +2130,7 @@ ${Object.entries(catGroups).filter(([,items])=>items.length>0).map(([grpLabel,it
   <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)">
     <i class="fas fa-box" style="color:var(--accent);margin-right:6px"></i>${grpLabel}
   </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px">
     ${items.map(p=>{
       const ex=s.selectedAcessorios?.find(a=>a.ref===p.ref);
       const qty=ex?.qty||0;
@@ -2657,7 +2686,7 @@ Installation.render=function(){return LayoutViewport.update(()=>renderInstallati
 /* Guided choices: finish, monitors, calls, access, then optional modules. */
 const Guide={
  sequence(){return [11,0,1,2,...(Wizard.state.monitorsPerFraction===false?[]:[3]),8,5,6,7,9,10]},
- names:{11:'Edifício',0:'Acabamento',1:'Apartamentos',2:'Monitores extra',3:'Total monitores',8:'Monitores',5:'Placa exterior',6:'Botões e abrir porta',7:'Alimentação e patamar',9:'Layout e acessórios',10:'Resumo final'},
+ names:{11:'Edifício',0:'Acabamento',1:'Apartamentos',2:'Monitores extra',3:'Total monitores',8:'Monitores',5:'Placa exterior',6:'Chamada e acesso',7:'Alimentação e patamar',9:'Layout e acessórios',10:'Resumo final'},
  pdfBuilding(doc,building){
   let y=75;
   if(building?.floors){
@@ -2712,7 +2741,7 @@ const Guide={
   if(g.mode==='buttons'){
    const plan=CallRules.plan();if(plan.a)add(plan.six.ref,plan.a);if(plan.b)add(plan.twelve.ref,plan.b);
    if(['pin','both'].includes(g.access))add('DS-KD-KP'+(this.finish()==='inox'?'/S':''));
-   if(['card','both'].includes(g.access)&&!extra.some(p=>/^DS-KD-MFB/.test(p.ref)&&p.qty>0))add('DS-KD-M');
+   if(['card','both'].includes(g.access)&&!extra.some(p=>/^DS-KD-MFB/.test(p.ref)&&p.qty>0))add(g.reader==='DS-KD-E'?'DS-KD-E':'DS-KD-M');
   }
   s.selectedModulos=next;
  },
@@ -2730,17 +2759,55 @@ const Guide={
 </div><div class="alert alert-info" style="margin-top:24px"><div><strong id="building-distributors">Distribuidores de patamar: 1 por cada 4 monitores, arredondado para cima.</strong><p>Poderá ajustar esta quantidade no passo «Alimentação e patamar».</p></div></div>${this.nav()}`;
   if(s.step===0)html=`<h2 class="wizard-step-title">Qual é o acabamento da entrada?</h2><p class="wizard-step-desc">Esta escolha filtra as placas, botoneiras e bases. Os módulos de acabamento único continuam disponíveis e os monitores interiores mantêm as suas próprias cores.</p><div class="wizard-choice-grid">${[['aluminum','Alumínio'],['inox','Inox']].map(([v,n])=>`<button class="wizard-choice-card ${s.finish===v?'selected':''}" onclick="Guide.chooseFinish('${v}')"><h3>${n}</h3><p>Apresentar os artigos deste acabamento</p></button>`).join('')}</div><p style="margin-top:18px">Se alterar o acabamento mais tarde, os artigos do acabamento anterior serão retirados.</p>${this.nav()}`;
   if(s.step===6){
-   html=`<h2 class="wizard-step-title">Botões e abertura da porta</h2><p class="wizard-step-desc">${s.fractions} apartamentos · ${s.totalMonitors} monitores · ${s.finish==='inox'?'Inox':'Alumínio'}</p><div class="alert alert-info"><div>Monitor selecionado: ${s.selectedMonitor?ProductLinks.link(s.selectedMonitor.ref):'Por selecionar'}<br>Os módulos seguintes pertencem à placa exterior ${s.selectedPlaca?ProductLinks.link(s.selectedPlaca.ref):''}. Um botão por apartamento, mesmo quando existem vários monitores na habitação.</div></div>`;
-   if(!this.modular())html+='<div class="card"><p>Esta placa é independente. Não admite os módulos de extensão apresentados para a placa modular. Utilize as funções de chamada e acesso integradas na placa.</p></div>';
+   const photo=ref=>{
+    const p=Products.getByRef(ref);
+    return p?.image?`<img src="${Installation.esc(p.image)}" alt="${Installation.esc(ref)}">`:'';
+   };
+   const suffix=this.finish()==='inox'?'/S':'';
+   const choice=(key,value,title,detail,refs=[])=>`<button type="button" class="door-option" aria-pressed="${(key==='reader'?(g.reader||'DS-KD-M'):g[key])===value}" onclick="Guide.set('${key}','${value}')">
+     ${refs.length?`<span class="door-photo">${refs.map(photo).join('')}</span>`:''}
+     <span><strong>${title}</strong><small>${detail}</small></span></button>`;
+   const r=CallRules.report(),plan=r.plan;
+   const modules=s.selectedModulos.filter(p=>p.qty>0);
+   const item=p=>`<div class="door-line">${photo(p.ref)}<div>${ProductLinks.link(p.ref)}<small>${p.qty} × ${Utils.formatCurrency(p.unitPrice)}</small></div><strong>${Utils.formatCurrency(p.subtotal)}</strong></div>`;
+   html=`<h2 class="wizard-step-title">Chamada e abertura da porta</h2>
+    <p class="wizard-step-desc">${s.fractions} apartamentos · ${s.totalMonitors} monitores · ${suffix?'Inox':'Alumínio'}</p>`;
+   if(!this.modular())html+='<div class="card">Esta placa independente utiliza as funções de chamada e acesso integradas. Não admite módulos de extensão.</div>';
    else{
-    html+=`<h3 style="margin:20px 0 12px">1. Botões</h3><div class="wizard-choice-grid"><button class="wizard-choice-card ${g.mode==='buttons'?'selected':''}" onclick="Guide.set('mode','buttons')"><h3>Botões físicos</h3><p>Botoneiras de 6 ou 12 botões, calculadas para ${s.fractions} apartamentos.</p></button><button class="wizard-choice-card ${g.mode==='directory'?'selected':''}" onclick="Guide.set('mode','directory')"><h3>Diretório digital</h3><p>Ecrã tátil com lista de moradores, PIN e leitor de cartões integrados.</p></button></div>`;
+    html+=`<div class="door-layout"><section><h3>Como se chama o morador?</h3>
+     <div class="door-grid">
+     ${choice('mode','buttons','Botões físicos','Um por apartamento',['DS-KD-'+(plan.b?'K12':'KK')+suffix])}
+     ${choice('mode','directory','Diretório digital','Lista de moradores, PIN e leitor',[g.digital])}
+     </div>`;
     if(g.mode==='buttons'){
-     const r=CallRules.report();html+=`<div class="card" style="margin-top:16px"><label>Botões da placa usados para apartamentos <select onchange="Guide.plateButtons(this.value)">${[0,1,2].map(n=>`<option value="${n}" ${CallRules.settings().plateButtons===n?'selected':''}>${n}</option>`).join('')}</select></label><p style="margin-top:12px">${r.capacity} botões para ${r.target} apartamentos · ${r.spare} botões livres. Quantidade calculada pelo menor PVP das botoneiras deste acabamento.</p></div><h3 style="margin:20px 0 12px">2. Abrir porta</h3><div class="wizard-choice-grid">${[['none','Sem leitor ou teclado extra'],['pin','Código PIN'],['card','Cartão / porta-chaves MF'],['both','PIN e cartão MF']].map(([v,n])=>`<button class="wizard-choice-card ${g.access===v?'selected':''}" onclick="Guide.set('access','${v}')"><h3>${n}</h3></button>`).join('')}</div><p style="margin-top:10px">Cartão MF: 13,56 MHz. Não implica abertura por NFC do telemóvel.</p>`;
+     const used=CallRules.settings().plateButtons;
+     html+=`<div class="door-panel"><div class="door-row"><strong>Botões da placa a utilizar</strong>
+      <div role="group" aria-label="Botões da placa">${[0,1,2].map(n=>`<button type="button" aria-pressed="${used===n}" onclick="Guide.plateButtons(${n})">${n}</button>`).join('')}</div></div>
+      <p>${used} na placa${plan.a?` + ${plan.a} × 6`:''}${plan.b?` + ${plan.b} × 12`:''} = <b>${r.capacity} botões</b> · ${r.missing?`Faltam ${r.missing}`:`${r.spare} ${r.spare===1?'livre':'livres'}`}</p>
+      <small>Combinação de botoneiras com o menor PVP para este acabamento.</small></div>
+      <h3>Como se abre a porta?</h3><div class="door-grid">
+      ${choice('access','none','Pelo monitor','Sem teclado ou leitor adicional')}
+      ${choice('access','pin','Código PIN','Teclado numérico',['DS-KD-KP'+suffix])}
+      ${choice('access','card','Cartão ou porta-chaves','Leitor de proximidade',[g.reader==='DS-KD-E'?'DS-KD-E':'DS-KD-M'])}
+      ${choice('access','both','PIN e cartão','Teclado e leitor',['DS-KD-KP'+suffix,g.reader==='DS-KD-E'?'DS-KD-E':'DS-KD-M'])}</div>`;
+     if(['card','both'].includes(g.access)){
+      const bio=modules.find(p=>p.ref.startsWith('DS-KD-MFB'));
+      html+=bio?`<p>Leitor MF incluído em ${bio.ref}. Retire o módulo biométrico nos opcionais para mudar de leitor.</p>`:
+       `<h3>Tecnologia dos cartões</h3><div class="door-grid">${choice('reader','DS-KD-M','MF · 13,56 MHz','DS-KD-M')}${choice('reader','DS-KD-E','EM · 125 kHz','DS-KD-E')}</div><small>Escolha de acordo com os cartões dos moradores. O leitor MF não garante abertura por NFC do telemóvel.</small>`;
+     }
+    }else if(g.mode==='directory'){
+     html+=`<h3>Que cartões usam os moradores?</h3><div class="door-grid">
+      ${choice('digital','DS-KD-TDM','MF · 13,56 MHz','DS-KD-TDM',['DS-KD-TDM'])}
+      ${choice('digital','DS-KD-TDE','EM · 125 kHz','DS-KD-TDE',['DS-KD-TDE'])}</div>
+      <p>Até 500 contactos. O ecrã inclui teclado PIN e leitor de cartões.</p>`;
     }
-    if(g.mode==='directory')html+=`<h3 style="margin:20px 0 12px">2. Leitor já incluído no digital</h3><div class="wizard-choice-grid">${[['DS-KD-TDM','Cartão MF · 13,56 MHz'],['DS-KD-TDE','Cartão EM · 125 kHz']].filter(([ref])=>Products.getByRef(ref)).map(([ref,label])=>`<div><button class="wizard-choice-card ${g.digital===ref?'selected':''}" style="width:100%" onclick="Guide.set('digital','${ref}')"><h3>${ref}</h3><p>${label} + PIN · até 500 contactos</p></button><div style="margin:8px">${ProductLinks.link(ref,'Ver ficha')}</div></div>`).join('')}</div><div class="alert alert-success" style="margin-top:16px"><div>PIN e leitor de cartões incluídos. Não são adicionados botoneiras físicas, teclado ou leitor separados.</div></div>`;
+    html+=`</section><aside class="door-panel"><h3>Placa exterior</h3><div class="door-line">${photo(s.selectedPlaca.ref)}<div>${ProductLinks.link(s.selectedPlaca.ref)}<small>Monitor · ${s.selectedMonitor?ProductLinks.link(s.selectedMonitor.ref):'Por selecionar'}</small></div></div>
+      <h3>Módulos adicionais</h3>${modules.map(item).join('')||`<p>${g.mode?'Sem módulos adicionais.':'Escolha o tipo de chamada.'}</p>`}
+      <div class="door-row"><b>PVP dos módulos</b><strong>${Utils.formatCurrency(modules.reduce((t,p)=>t+p.subtotal,0))}</strong></div>
+      <small>Exclui placa, monitores, bases e alimentação.</small></aside></div>`;
     if(g.mode){
      const extra=Products.getAll().filter(p=>p.category==='modulo'&&this.allowed(p)&&!this.managed(p)&&!(g.mode==='directory'&&/^DS-KD-MFB/.test(p.ref)));
-     html+=`<h3 style="margin:20px 0 12px">Incluído na sua escolha</h3><div class="guided-items">${s.selectedModulos.filter(p=>this.managed(p)&&p.qty>0).map(p=>`<div>${this.card(p)}<p>${p.qty} unidade(s) · ${Utils.formatCurrency(p.subtotal)}</p></div>`).join('')}</div><details style="margin-top:22px"><summary style="cursor:pointer;font-weight:700;padding:14px">3. Outros produtos opcionais</summary><p style="padding:12px">Acrescente apenas o que precisa. Os módulos sem variante de acabamento são comuns às duas opções.</p><div class="guided-items">${extra.map(p=>{const qty=s.selectedModulos.find(x=>x.ref===p.ref)?.qty||0;return `<div>${this.card(p)}<div style="display:flex;align-items:center;gap:16px;margin:8px"><button class="btn btn-secondary" onclick="Guide.extra('${p.ref}',-1)">−</button><strong>${qty}</strong><button class="btn btn-secondary" onclick="Guide.extra('${p.ref}',1)">+</button></div></div>`}).join('')}</div></details>`;
+     html+=`<details style="margin-top:22px"><summary style="cursor:pointer;font-weight:700;padding:14px">Módulos opcionais</summary><p style="padding:12px">Acrescente apenas o que precisa. Os módulos sem variante de acabamento são comuns às duas opções.</p><div class="guided-items">${extra.map(p=>{const qty=s.selectedModulos.find(x=>x.ref===p.ref)?.qty||0;return `<div>${this.card(p)}<div style="display:flex;align-items:center;gap:16px;margin:8px"><button class="btn btn-secondary" onclick="Guide.extra('${p.ref}',-1)">−</button><strong>${qty}</strong><button class="btn btn-secondary" onclick="Guide.extra('${p.ref}',1)">+</button></div></div>`}).join('')}</div></details>`;
     }
    }
    html+=this.nav();
@@ -2748,7 +2815,7 @@ const Guide={
   StableMarkup.set(document.getElementById('wizardStepContent'),html);
  },
  jump(step){Wizard.state.step=step;Wizard.renderProgress();Wizard.renderStep();LayoutViewport.cancel();document.getElementById('wizard-overlay').scrollTop=0},
- check(items=null){const s=Wizard.state;if(!this.modular())return '';const r=CallRules.report(items),count=Installation.inventory().length,slots=(items||s.selectedAcessorios).reduce((n,p)=>n+Installation.capacity(p)*(p.qty||0),0);return `<div class="alert ${r.missing||slots<count?'alert-warning':'alert-success'}" id="guided-review"><div><strong>Verificação da configuração</strong><p>${r.capacity} ${this.settings().mode==='directory'?'contactos':'botões'} / ${s.fractions} apartamentos · ${count} módulos / ${slots} lugares nas bases.</p>${r.missing?`<p>Faltam ${r.missing} botões.</p>`:''}${slots<count?`<p>Faltam ${count-slots} lugares nas bases.</p>`:''}<button class="btn btn-secondary" onclick="Guide.jump(6)">Alterar botões e abrir porta</button> <button class="btn btn-secondary" onclick="Guide.jump(9)">Alterar bases</button></div></div>`}
+ check(items=null){const s=Wizard.state;if(!this.modular())return '';const r=CallRules.report(items),count=Installation.inventory().length,slots=(items||s.selectedAcessorios).reduce((n,p)=>n+Installation.capacity(p)*(p.qty||0),0);return `<div class="alert ${r.missing||slots<count?'alert-warning':'alert-success'}" id="guided-review"><div><strong>Verificação da configuração</strong><p>${r.capacity} ${this.settings().mode==='directory'?'contactos':'botões'} / ${s.fractions} apartamentos · ${count} módulos / ${slots} lugares nas bases.</p>${r.missing?`<p>Faltam ${r.missing} botões.</p>`:''}${slots<count?`<p>Faltam ${count-slots} lugares nas bases.</p>`:''}<button class="btn btn-secondary" onclick="Guide.jump(6)">Alterar chamada e acesso</button> <button class="btn btn-secondary" onclick="Guide.jump(9)">Alterar bases</button></div></div>`}
 };
 const guidedValidate=Wizard.validateStep;
 Wizard.validateStep=function(){if(this.state.step===11){const input=document.getElementById('wFloors');if(input&&!input.validity.valid){Toast.error('Introduza um número inteiro de pisos entre 1 e 999.');return false}if(!Number.isInteger(this.state.floors)||this.state.floors<1||!this.state.verticalRoute||!this.state.landingBox){Toast.error('Indique os pisos, a coluna montante e a caixa de patamar.');return false}}if(this.state.step===3&&this.state.totalMonitors<this.state.fractions){Toast.error('O total de monitores não pode ser inferior ao número de apartamentos.');return false}if(this.state.step===0&&!this.state.finish){Toast.error('Escolha inox ou alumínio.');return false}if(this.state.step===6&&Guide.modular()){if(!Guide.settings().mode){Toast.error('Escolha botões físicos ou diretório digital.');return false}if(CallRules.report().missing){Toast.error('A capacidade de chamada é insuficiente para os apartamentos.');return false}}return guidedValidate.call(this)};
@@ -2757,6 +2824,8 @@ Wizard.next=function(){if(!this.validateStep())return;const seq=Guide.sequence()
 Wizard.prev=function(){const seq=Guide.sequence(),prev=seq[seq.indexOf(this.state.step)-1];if(prev===undefined)return;Guide.jump(prev)};
 const guidedRender=Wizard.renderStep;
 Wizard.renderStep=function(){
+ const content=document.getElementById('wizardStepContent');
+ if(content)content.dataset.stage=this.state.step;
  if([11,0,6].includes(this.state.step)){LayoutViewport.update(()=>Guide.render());this._renderedState=this.state;this._renderedStep=this.state.step}
  else guidedRender.call(this);
  const seq=Guide.sequence();document.querySelectorAll('#wizardStepContent .wizard-step-counter').forEach(el=>el.textContent=`Passo ${seq.indexOf(this.state.step)+1} de ${seq.length}`);
