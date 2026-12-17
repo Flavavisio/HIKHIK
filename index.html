@@ -354,7 +354,14 @@ table.dataTable{color:var(--text-primary)!important}
 .sales-mount:has(.mount-tools[open]){grid-template-columns:minmax(0,1fr)}
 @media(max-width:780px){.sales-mount{grid-template-columns:minmax(0,1fr);padding:12px;gap:8px}.mount-choice{padding:8px;gap:8px}.mount-choice img{width:48px;height:54px}.mount-parts{padding:14px}}
 </style>
-</head>
+<style>
+.client-entry{display:flex;align-items:stretch;gap:8px;position:relative}
+.client-entry input{min-width:0;flex:1;cursor:text;user-select:text;-webkit-user-select:text}
+.client-entry button{white-space:nowrap}
+#client-editor{margin:auto;padding:24px;width:min(440px,92vw);border:1px solid var(--border);border-radius:16px;background:var(--bg-surface);color:var(--text-primary)}
+#client-editor::backdrop{background:#10182788}
+#client-editor footer{margin-top:20px;display:flex;gap:10px;justify-content:end}
+</style></head>
 <body>
 <div id="toast-container"></div>
 <div id="sidebar-overlay" onclick="App.closeMobileSidebar()"></div>
@@ -2239,8 +2246,8 @@ case 10:{
 <p class="wizard-step-desc">Aumente, diminua ou retire produtos nos cartões abaixo. Os totais, a impressão e o PDF acompanham as quantidades escolhidas.</p>
 <div class="card" style="margin-bottom:18px;padding:16px"><strong>${s.floors} piso(s) · ${this.finalMonitorCount()} monitores ${s.hasWifi?'Wi-Fi':'sem Wi-Fi'}</strong><p>${Guide.infrastructureText()}</p><button class="btn btn-secondary" onclick="Guide.jump(11)">Alterar edifício</button> <button class="btn btn-secondary" onclick="Guide.jump(9)">Rever montagem</button> ${s.installation?.bases?.length?'<button class="btn btn-secondary" onclick="Installation.print()">Imprimir montagem / PDF</button>':''}</div>${Guide.check(allItems)}
 <div class="form-row" style="margin-bottom:20px">
-  <div class="form-field"><label>Nome do Cliente *</label><input type="text" id="wClientName" value="${Installation.esc(s.clientName)}" placeholder="Ex: Condomínio Jardins do Sol" oninput="Wizard.state.clientName=this.value"></div>
-  <div class="form-field"><label>Email do Cliente</label><input type="email" id="wClientEmail" value="${Installation.esc(s.clientEmail)}" placeholder="cliente@email.pt" oninput="Wizard.state.clientEmail=this.value"></div>
+  <div class="form-field"><label for="wClientName">Nome do Cliente *</label><div class="client-entry"><input type="text" id="wClientName" name="clientName" required autocomplete="organization" value="${Installation.esc(s.clientName)}" placeholder="Ex: Condomínio Jardins do Sol" oninput="Wizard.state.clientName=this.value" onchange="Wizard.state.clientName=this.value"><button type="button" class="btn btn-secondary" onclick="Wizard.editClientName()">Editar nome</button></div></div>
+  <div class="form-field"><label for="wClientEmail">Email do Cliente</label><input type="email" id="wClientEmail" value="${Installation.esc(s.clientEmail)}" placeholder="cliente@email.pt" oninput="Wizard.state.clientEmail=this.value"></div>
 </div>
 
 <div style="margin-bottom:20px">
@@ -2383,13 +2390,40 @@ case 10:{
     if(el){const cur=this.state.selectedAcessorios.find(a=>a.ref===ref);const q=cur?cur.qty:0;el.textContent=q;el.style.color=q>0?'var(--accent)':'var(--text-primary)'}
   },
 
+  editClientName(saveAfter=false){
+    const field=document.getElementById('wClientName');
+    if(!field||document.getElementById('client-editor'))return;
+    const dialog=document.createElement('dialog');
+    dialog.id='client-editor';
+    dialog.setAttribute('aria-labelledby','client-editor-title');
+    dialog.innerHTML=`<form><div class="form-field"><label id="client-editor-title" for="client-editor-name">Nome do cliente</label>
+      <input id="client-editor-name" required autofocus autocomplete="organization" oninput="this.setCustomValidity('')"></div>
+      <footer><button type="button" class="btn btn-secondary">Cancelar</button>
+      <button class="btn btn-accent" type="submit">${saveAfter?'Guardar orçamento':'Aplicar'}</button></footer></form>`;
+    document.body.append(dialog);
+    const input=dialog.querySelector('input');
+    input.value=field.value;
+    dialog.onclose=()=>dialog.remove();
+    dialog.querySelector('button').onclick=()=>dialog.close();
+    dialog.querySelector('form').onsubmit=e=>{
+      e.preventDefault();
+      const name=input.value.trim();
+      if(!name){input.setCustomValidity('Introduza o nome do cliente.');input.reportValidity();return}
+      field.value=this.state.clientName=name;
+      dialog.close();
+      if(saveAfter)this.saveBudget();
+    };
+    dialog.showModal();
+    input.select();
+  },
+
   async saveBudget(){
     const s=this.state;
     if(s.saving)return;
     const existing=s.editingBudgetId?Storage.get('app_budgets',[]).find(b=>b.id===s.editingBudgetId):null;
     if(s.editingBudgetId&&(!existing||!Pages.canEditBudget(existing))){Toast.error('Não pode editar este orçamento.');return}
     const clientName=(document.getElementById('wClientName')?.value??s.clientName).trim();
-    if(!clientName){Toast.error('Introduza o nome do cliente.');return}
+    if(!clientName){this.editClientName(true);return}
     s.clientName=clientName;s.clientEmail=(document.getElementById('wClientEmail')?.value??s.clientEmail).trim();
     const user=Auth.currentUser;
     const allItems=this.buildFinalItems();
