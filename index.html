@@ -333,7 +333,28 @@ table.dataTable{color:var(--text-primary)!important}
 .layout-editor summary,.layout-options summary{font-weight:600;cursor:pointer;padding:14px 0}
 .layout-editor .sim-module.chosen{outline:3px solid #6366f1;outline-offset:-3px}
 @media(max-width:600px){.layout-editor{padding:12px}.layout-editor .sim-toolbar>*{flex:1 1 124px;min-width:0}.layout-editor select{width:100%}.layout-editor .sim-pool .sim-module{width:120px}}
-</style></head>
+</style><style>
+.sales-mount{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;padding:24px}
+.mount-choice{font:inherit;color:inherit;display:flex;width:100%;padding:12px;gap:14px;text-align:left;align-items:center;border:1px solid var(--border);border-radius:14px;background:var(--bg-surface);cursor:pointer;margin:12px 0}
+.mount-choice img{width:62px;height:68px;object-fit:contain}
+.mount-choice small{display:block;color:var(--text-secondary);margin-top:4px;line-height:1.4}
+.mount-choice i{margin-left:auto;flex:none;border:1px solid var(--border);border-radius:50%;width:22px;height:22px;text-align:center;font-style:normal}
+.mount-choice:hover,.mount-choice[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg-surface))}
+.mount-choice[aria-pressed=true] i{background:var(--accent);color:white}
+.sales-mount [role=status]{margin:16px 0 10px}
+.base-bill{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:16px;font-size:.9rem}
+.base-bill small{grid-column:1/-1}
+.sales-mount .sim-scroll{margin:0;align-self:center;max-width:100%;width:100%}
+.sales-mount:not(:has(.mount-tools[open])) :is(.sim-remove,.sim-handle,.sim-base>small){display:none}
+.sales-mount:not(:has(.mount-tools[open])) .sim-wall{padding:0;background-image:none}
+.sales-mount:not(:has(.mount-tools[open])) .sim-base{margin-top:32px}
+.mount-parts{border-radius:14px;background:var(--bg-base);padding:24px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.mount-parts div{display:flex;align-items:center;gap:16px;font-size:.9rem;overflow-wrap:anywhere}
+.mount-parts img{width:68px;height:68px;object-fit:contain}
+.sales-mount:has(.mount-tools[open]){grid-template-columns:minmax(0,1fr)}
+@media(max-width:780px){.sales-mount{grid-template-columns:minmax(0,1fr);padding:12px;gap:8px}.mount-choice{padding:8px;gap:8px}.mount-choice img{width:48px;height:54px}.mount-parts{padding:14px}}
+</style>
+</head>
 <body>
 <div id="toast-container"></div>
 <div id="sidebar-overlay" onclick="App.closeMobileSidebar()"></div>
@@ -1835,7 +1856,7 @@ footer{margin-top:30px;border-top:1px solid #eee;padding-top:10px;text-align:cen
 /* === WIZARD === */
 const Wizard={
   state:{step:1,totalSteps:10,fractions:1,monitorsPerFraction:null,totalMonitors:1,hasWifi:null,selectedPlaca:null,selectedModulos:[],autoItems:[],selectedMonitor:null,selectedAcessorios:[],clientName:'',clientEmail:'',items:[]},
-  stepNames:['Edifício','Acabamento','Frações','Monitores Extra','Total Monitores','Monitores','Placa Exterior','Chamada e acesso','Alimentação e patamar','Layout e acessórios','Resumo Final'],
+  stepNames:['Edifício','Acabamento','Frações','Monitores Extra','Total Monitores','Monitores','Placa Exterior','Chamada e acesso','Alimentação e patamar','Montagem','Resumo Final'],
 
   open(budget=null){
     Installation.selected=null;
@@ -2133,8 +2154,8 @@ ${navBtns()}`;break;
           'Relé adicional':acessorios.filter(p=>p.category==='rele'),
           'Outros':acessorios.filter(p=>p.category!=='rele'&&!p.ref.includes('ACW')&&!p.ref.includes('ACF')&&!p.ref.includes('KABD'))
         };
-        html=`<h2 class="wizard-step-title">Montagem da placa e acessórios</h2>
-<p class="wizard-step-desc">Escolha o tipo de montagem e confira a vista frontal antes de imprimir.</p>
+        html=`<h2 class="wizard-step-title">Montagem da placa</h2>
+<p class="wizard-step-desc">As bases são calculadas automaticamente para os módulos selecionados.</p>
 <div id="installation-simulator"></div><details class="layout-options"><summary>Bases e acessórios do orçamento</summary>
 ${Object.entries(catGroups).filter(([,items])=>items.length>0).map(([grpLabel,items])=>`
 <div style="margin-bottom:24px">
@@ -2557,25 +2578,44 @@ const Installation={
  const suffix=Guide.finish()==='inox'?'/S':'';
  const missing=inv.length-used.size;
  const free=st.bases.reduce((n,b)=>n+b.slots.length,0)-used.size;
- StableMarkup.set(host,`<div class="card layout-editor">
+ const active=type=>st.bases.length>0&&st.bases.every(b=>b.ref.includes(type));
+ const options=[['ACW','À superfície','A base fica por fora da parede.'],['ACF','Encastrada','A caixa fica dentro da parede.']];
+ const types=options.map(([type,name,desc])=>{
+  const sample=bases.find(p=>p.ref.includes(type)&&this.capacity(p)===Math.min(3,inv.length));
+  return `<button class="mount-choice" aria-pressed="${active(type)}" onclick="CallRules.fitBases('${type+suffix}')">
+   ${sample?`<img alt="" src="${this.esc(sample.image)}">`:''}<span><b>${name}</b><small>${desc}</small></span><i aria-hidden="true">${active(type)?'✓':''}</i></button>`;
+ }).join('');
+ const rows=Wizard.state.selectedAcessorios.filter(p=>this.capacity(p)&&Wizard.finalQty(p.ref,p.qty)>0);
+ const total=rows.reduce((sum,p)=>sum+Wizard.finalQty(p.ref,p.qty)*(Wizard.state.savedPrices?.[p.ref]??p.unitPrice??p.pvp),0);
+ const ready=st.bases.length&&!missing;
+ StableMarkup.set(host,`<div class="card layout-editor sales-mount"><div>
+ <h3>Como vai ficar a placa?</h3>
+ <p>Escolha uma opção para incluir as bases no orçamento.</p>
+ ${types}
+ <div role="status">${ready?'Montagem completa':st.bases.length?`Por colocar: ${missing} de ${inv.length} módulos`:`${inv.length} módulos · ${suffix?'Inox':'Alumínio'}`}</div>
+ ${rows.length?`<div class="base-bill"><b>Bases no orçamento</b><strong>${Utils.formatCurrency(total)}</strong>${rows.map(p=>`<small>${Wizard.finalQty(p.ref,p.qty)} × ${ProductLinks.link(p.ref)}</small>`).join('')}</div>`:''}
+ ${st.bases.length?`<button class="btn btn-accent" onclick="Installation.print()">Imprimir / Guardar PDF</button>`:''}
+ <details class="mount-tools" ontoggle="this.closest('.sales-mount')?.querySelector('.sim-wall')?.toggleAttribute('inert',!this.open)"><summary>Personalizar montagem</summary>
+ <p>Toque em dois módulos para trocar as posições ou arraste-os.</p>
  <div class="sim-toolbar"><label>Montagem
  <select id="rule-base-family" onchange="Wizard.state.installation.family=this.value.slice(0,3)">
  ${[['ACW','Superfície'],['ACF','Encastrada']].map(([v,t])=>`<option value="${v+suffix}" ${family===v?'selected':''}>${t}</option>`).join('')}</select></label>
  <label>Bases<select id="rule-base-size" onchange="Wizard.state.installation.size=Number(this.value)">
  ${[[0,'À medida'],[2,'2 lugares'],[3,'3 lugares']].map(([v,t])=>`<option value="${v}" ${(st.size||0)===v?'selected':''}>${t}</option>`).join('')}</select></label>
  <button class="btn btn-accent" onclick="CallRules.fitBases()">${st.bases.length?'Refazer montagem':'Montar automaticamente'}</button>
- <button class="btn btn-secondary" onclick="Installation.print()" ${st.bases.length?'':'disabled'}>Imprimir / Guardar PDF</button></div>
- <p role="status">${used.size} de ${inv.length} módulos colocados · ${free} lugares livres · ${suffix?'Inox':'Alumínio'}</p>
- ${!st.bases.length?'<p>A montagem automática adiciona as bases ao orçamento e distribui os módulos.</p>':'<p>Para trocar posições, toque num módulo e depois no destino. Também pode arrastar.</p>'}
+</div>
  ${missing?`<div class="sim-pool">${inv.filter(x=>!used.has(x.key)).map(card).join('')}</div>`:''}
-<div class="sim-scroll" ${st.bases.length?"":"hidden"}><div class="sim-wall" style="width:${Math.max(180,...st.bases.map(b=>b.x+185))}px;height:${Math.max(225,...st.bases.map(b=>b.y+b.slots.length*126+100))}px">${!st.bases.length?'<p style="padding:30px">Adicione bases de 1, 2 ou 3 lugares para começar.</p>':''}${st.bases.map((b,bi)=>`<section class="sim-base" style="left:${b.x}px;top:${b.y}px"><div class="sim-handle" data-base="${bi}">⠿ Base ${bi+1}<button onclick="Installation.deleteBase(${bi})" title="Retirar do layout (mantém o artigo no orçamento)">×</button></div><div class="sim-frame">${b.slots.map((key,si)=>{const x=inv.find(x=>x.key===key);return `<div class="sim-slot" data-b="${bi}" data-i="${si}" tabindex="0" role="button" aria-label="Base ${bi+1}, lugar ${si+1}">${x?card(x)+`<button class="sim-remove" onclick="event.stopPropagation();Installation.remove(${bi},${si})" aria-label="Retirar módulo">×</button>`:`<span>+<br>Lugar ${si+1}</span>`}</div>`}).join('')}</div><small>${this.esc(b.ref)}</small></section>`).join('')}</div></div> <details><summary>Ajustar bases manualmente</summary><div class="sim-toolbar">
+<div class="sim-toolbar">
  <select id="sim-base-select" aria-label="Base de instalação">${bases.map(p=>`<option value="${this.esc(p.ref)}">${this.esc(p.ref)} · ${this.capacity(p)} lugares</option>`).join('')}</select>
  <button class="btn btn-secondary" onclick="Installation.add()">Adicionar base</button>
  <button class="btn btn-secondary" onclick="Installation.fill()">Preencher lugares</button>
  <button class="btn btn-secondary" onclick="Installation.arrange('top')">Alinhar por cima</button>
  <button class="btn btn-secondary" onclick="Installation.arrange('bottom')">Alinhar por baixo</button>
  <button class="btn btn-secondary" onclick="Installation.clear()">Limpar desenho</button></div>
- <p>Retirar bases do desenho mantém os artigos no orçamento. As novas bases utilizam primeiro as unidades já orçamentadas.</p></details></div>`);
+ <p>Retirar bases do desenho mantém os artigos no orçamento. As novas bases utilizam primeiro as unidades já orçamentadas.</p></details></div>
+ ${!st.bases.length?`<div class="mount-parts"><b>Equipamento selecionado</b>${[...new Set(inv.map(x=>x.p.ref))].map(ref=>`<div><img alt="" src="${this.esc(Products.getByRef(ref)?.image)}"><span>${inv.filter(x=>x.p.ref===ref).length} × ${this.esc(ref)}</span></div>`).join('')}</div>`:''}
+ <div class="sim-scroll" ${st.bases.length?"":"hidden"}><div class="sim-wall" style="width:${Math.max(180,...st.bases.map(b=>b.x+185))}px;height:${Math.max(225,...st.bases.map(b=>b.y+b.slots.length*126+100))}px">${!st.bases.length?'<p style="padding:30px">Adicione bases de 1, 2 ou 3 lugares para começar.</p>':''}${st.bases.map((b,bi)=>`<section class="sim-base" style="left:${b.x}px;top:${b.y}px"><div class="sim-handle" data-base="${bi}">⠿ Base ${bi+1}<button onclick="Installation.deleteBase(${bi})" title="Retirar do layout (mantém o artigo no orçamento)">×</button></div><div class="sim-frame">${b.slots.map((key,si)=>{const x=inv.find(x=>x.key===key);return `<div class="sim-slot" data-b="${bi}" data-i="${si}" tabindex="0" role="button" aria-label="Base ${bi+1}, lugar ${si+1}">${x?card(x)+`<button class="sim-remove" onclick="event.stopPropagation();Installation.remove(${bi},${si})" aria-label="Retirar módulo">×</button>`:`<span>+<br>Lugar ${si+1}</span>`}</div>`}).join('')}</div><small>${this.esc(b.ref)}</small></section>`).join('')}</div></div></div>`);
+ host.querySelector('.sim-wall').inert=!host.querySelector('.mount-tools').open;
  host.querySelectorAll('[data-module]').forEach(el=>{el.onclick=e=>{e.stopPropagation();const slot=el.closest('.sim-slot');
  if(slot&&this.selected&&this.selected!==el.dataset.module){this.place(+slot.dataset.b,+slot.dataset.i);return}
  this.selected=this.selected===el.dataset.module?null:el.dataset.module;this.render()};el.ondragstart=e=>{this.selected=el.dataset.module;e.dataTransfer.setData('text/plain',this.selected)}});
@@ -2607,7 +2647,9 @@ const CallRules={
  for(let a=0;a<=Math.ceil(need/6);a++)for(let b=0;b<=Math.ceil(need/12);b++){if(a*6+b*12<need||a&&!six||b&&!twelve)continue;const cost=a*(six?.pvp||0)+b*(twelve?.pvp||0),spare=a*6+b*12-need;if(!best||cost<best.cost||cost===best.cost&&a+b<best.a+best.b)best={a,b,cost,spare,six,twelve}}return best||{a:0,b:0,cost:0,spare:0,six,twelve}},
  report(items=null){const s=Wizard.state,r=this.settings(),modules=(items||s.selectedModulos).filter(p=>p.qty>0),physical=modules.reduce((n,p)=>n+this.count(p)*p.qty,0)+(/DS-KD7003/.test(s.selectedPlaca?.ref)&&(!items||items.some(p=>p.ref===s.selectedPlaca.ref))?r.plateButtons:0);const digital=modules.filter(p=>/^DS-KD-TD[ME]$/.test(p.ref));const target=s.fractions;const capacity=r.mode==='directory'?(digital.length?500:0):physical;return {target,capacity,digital,physical,missing:Math.max(0,target-capacity),spare:Math.max(0,capacity-target),plan:this.plan(),redundant:modules.some(p=>this.isButton(p)&&physical-this.count(p)>=target)}},
  apply(){const s=Wizard.state,r=this.settings();if(!/DS-KD7003/.test(s.selectedPlaca?.ref)){Toast.error('Escolha uma placa modular para aplicar esta recomendação.');return}const plan=this.plan();s.selectedModulos=s.selectedModulos.filter(p=>!this.isButton(p));const add=(p,qty)=>{if(qty&&p)s.selectedModulos.push({...p,qty,unitPrice:p.pvp,subtotal:qty*p.pvp})};if(r.mode==='buttons'){add(plan.six,plan.a);add(plan.twelve,plan.b)}else if(!s.selectedModulos.some(p=>/^DS-KD-TD[ME]$/.test(p.ref)&&p.qty>0)){add(Products.getAll().find(p=>p.ref==='DS-KD-TDM'),1)}Wizard.renderStep()},
- fitBases(){const s=Wizard.state;const select=document.getElementById('rule-base-family').value;const size=Number(document.getElementById('rule-base-size').value);const num=Installation.inventory().length;const candidates=Products.getAll().filter(p=>Installation.capacity(p)&&p.ref.includes(select.startsWith('ACF')?'ACF':'ACW')&&(select.endsWith('/S')?p.ref.endsWith('/S'):!p.ref.endsWith('/S')));const n=size===0?Math.ceil(num/3):Math.ceil(num/size);const sizes=size===0?Array.from({length:n},(_,i)=>Math.min(3,num-i*3)):Array(n).fill(size);const next=[];for(const cap of sizes){const p=candidates.filter(p=>Installation.capacity(p)===cap).sort((a,b)=>a.pvp-b.pvp)[0];if(!p){Toast.error('Não existe base desta capacidade no catálogo selecionado.');return}let row=next.find(x=>x.ref===p.ref);if(row){row.qty++;row.subtotal=row.qty*row.unitPrice}else next.push({...p,qty:1,unitPrice:p.pvp,subtotal:p.pvp})}if((s.installation?.bases.length||s.selectedAcessorios.some(p=>Installation.capacity(p)&&p.qty))&&!window.confirm('Substituir as bases do orçamento e refazer a disposição dos módulos?'))return;
+ fitBases(choice){const s=Wizard.state;const select=choice||document.getElementById('rule-base-family').value;
+ if(choice&&s.installation?.bases.length&&s.installation.bases.every(b=>b.ref.includes(choice.slice(0,3)))&&!s.installation.pending?.length)return;
+ const size=choice?0:Number(document.getElementById('rule-base-size').value);const num=Installation.inventory().length;const candidates=Products.getAll().filter(p=>Installation.capacity(p)&&p.ref.includes(select.startsWith('ACF')?'ACF':'ACW')&&(select.endsWith('/S')?p.ref.endsWith('/S'):!p.ref.endsWith('/S')));const n=size===0?Math.ceil(num/3):Math.ceil(num/size);const sizes=size===0?Array.from({length:n},(_,i)=>Math.min(3,num-i*3)):Array(n).fill(size);const next=[];for(const cap of sizes){const p=candidates.filter(p=>Installation.capacity(p)===cap).sort((a,b)=>a.pvp-b.pvp)[0];if(!p){Toast.error('Não existe base desta capacidade no catálogo selecionado.');return}let row=next.find(x=>x.ref===p.ref);if(row){row.qty++;row.subtotal=row.qty*row.unitPrice}else next.push({...p,qty:1,unitPrice:p.pvp,subtotal:p.pvp})}if((s.installation?.bases.length||s.selectedAcessorios.some(p=>Installation.capacity(p)&&p.qty))&&!window.confirm('Substituir as bases do orçamento e refazer a disposição dos módulos?'))return;
  Installation.selected=null;
  for(const p of [...s.selectedAcessorios,...next])if(Installation.capacity(p)&&s.finalQuantities)delete s.finalQuantities[p.ref];
  s.selectedAcessorios=[...s.selectedAcessorios.filter(p=>!Installation.capacity(p)),...next];
@@ -2752,7 +2794,7 @@ Installation.render=function(){return LayoutViewport.update(()=>renderInstallati
 /* Guided choices: finish, monitors, calls, access, then optional modules. */
 const Guide={
  sequence(){return [11,0,1,2,...(Wizard.state.monitorsPerFraction===false?[]:[3]),8,5,6,7,9,10]},
- names:{11:'Edifício',0:'Acabamento',1:'Apartamentos',2:'Monitores extra',3:'Total monitores',8:'Monitores',5:'Placa exterior',6:'Chamada e acesso',7:'Alimentação e patamar',9:'Layout e acessórios',10:'Resumo final'},
+ names:{11:'Edifício',0:'Acabamento',1:'Apartamentos',2:'Monitores extra',3:'Total monitores',8:'Monitores',5:'Placa exterior',6:'Chamada e acesso',7:'Alimentação e patamar',9:'Montagem',10:'Resumo final'},
  pdfBuilding(doc,building){
   let y=75;
   if(building?.floors){
