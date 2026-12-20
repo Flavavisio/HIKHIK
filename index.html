@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-PT" data-theme="dark">
 <head>
+<!-- Increment calc-build for each release, including deployments without Last-Modified. -->
+<meta name="calc-build" content="2026122001">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Visiotech Calc</title>
@@ -2956,6 +2958,75 @@ CallRules.html=function(){let html=fullCallHtml.call(this);if(!Wizard.state.guid
 document.addEventListener('DOMContentLoaded',()=>App.init());
 document.addEventListener('click',e=>{if(e.target.classList.contains('modal-overlay')&&e.target.id)Pages.closeModal(e.target.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const o=document.querySelector('.modal-overlay');if(o&&o.id)Pages.closeModal(o.id)}});
+</script>
+<style>
+#update-notice:not([hidden]){position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:12px;z-index:900;background:#171b2e;color:white;border:1px solid #666bc1;border-radius:14px;padding:14px;box-shadow:0 6px 26px #0005;max-width:calc(100vw - 24px);box-sizing:border-box}
+#update-notice strong{display:block;margin-bottom:10px}
+</style>
+<aside id="update-notice" hidden role="status" aria-live="polite">
+<strong>Nova atualização disponível</strong>
+<button class="btn btn-primary" id="update-now">Atualizar agora</button>
+<button class="btn btn-secondary" id="update-later">Mais tarde</button>
+</aside>
+<script>
+(()=>{
+  if(!/^https?:$/.test(location.protocol))return;
+  const notice=document.getElementById('update-notice');
+  const current=Number(document.querySelector('meta[name="calc-build"]').content);
+  const loaded=Date.parse(document.lastModified);
+  const page=new URL(location.href);
+  page.hash='';
+  page.search='';
+  let busy=false,available=false,snooze=0,last=0;
+  const editing=()=>document.querySelector('#wizard-overlay.active,.modal-overlay,dialog[open],.swal2-container');
+  function show(){
+    notice.hidden=!available||Date.now()<snooze||!!editing();
+  }
+  async function check(){
+    show();
+    if(document.hidden||busy||available||Date.now()-last<30000)return;
+    busy=true;
+    last=Date.now();
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),12000);
+    try{
+      const options={cache:'no-store',signal:controller.signal,redirect:'error'};
+      const response=await fetch(page,{...options,method:'HEAD'});
+      const modified=Date.parse(response.headers.get('last-modified'));
+      if(response.ok&&Number.isFinite(modified)&&Number.isFinite(loaded)&&modified<=loaded+1000)return;
+      // Read only the header of this image-heavy page.
+      const res=await fetch(page,{...options,headers:{Range:'bytes=0-1023'}});
+      if(!res.ok||!res.body)return;
+      const reader=res.body.getReader();
+      let prefix='';
+      try{
+        while(prefix.length<1024){
+          const {value,done}=await reader.read();
+          if(done)break;
+          prefix+=new TextDecoder().decode(value.subarray(0,1024));
+          if(prefix.includes('<title>'))break;
+        }
+      }finally{reader.cancel().catch(()=>{});}
+      const version=Number(prefix.match(/<meta name="calc-build" content="(\d+)">/)?.[1]);
+      available=version>current||(version===current&&modified>loaded+1000);
+      show();
+    }catch{/* Retry when connectivity returns. */}
+    finally{clearTimeout(timer);busy=false;}
+  }
+  document.getElementById('update-later').onclick=()=>{snooze=Date.now()+1800000;show();};
+  document.getElementById('update-now').onclick=()=>{
+    if(!available||editing()){show();return;}
+    const target=new URL(location.href);
+    target.searchParams.set('v',String(Date.now()));
+    location.replace(target.href);
+  };
+  new MutationObserver(show).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','open']});
+  document.addEventListener('visibilitychange',check);
+  window.addEventListener('online',()=>{last=0;check();});
+  window.addEventListener('pageshow',check);
+  setInterval(check,300000);
+  check();
+})();
 </script>
 </body>
 </html>
