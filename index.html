@@ -1849,6 +1849,7 @@ const Wizard={
 
   open(budget=null){
     Installation.selected=null;
+    document.getElementById('wizardStepContent').replaceChildren();
     this.state={step:11,entrances:1,floors:1,verticalRoute:null,landingBox:null,patamarQty:null,monitorTab:false,finalQuantities:{},finish:null,totalSteps:11,fractions:1,monitorsPerFraction:null,totalMonitors:1,hasWifi:null,selectedPlaca:null,selectedModulos:[],autoItems:[],selectedMonitor:null,selectedAcessorios:[],discount:0,clientName:'',clientEmail:'',items:[]};
     if(budget)this.restoreBudget(budget);
     const title=document.querySelector('.wizard-topbar-title');
